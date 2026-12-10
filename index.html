@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yemekhane Üretim ve Geçmiş Takip</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background-color: #f4f6f8; color: #1f2937; }
+
+    /* Navigasyon Çubuğu */
+    nav {
+      background-color: #1e293b;
+      color: #ffffff;
+      padding: 1rem 2rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+    .nav-left { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; }
+    nav h1 { margin: 0; font-size: 1.2rem; }
+    .nav-tabs { display: flex; gap: 0.5rem; }
+    .nav-tab {
+      background: transparent;
+      color: #cbd5e1;
+      border: 1px solid #475569;
+      padding: 0.45rem 0.9rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .nav-tab.active {
+      background-color: #3b82f6;
+      color: #ffffff;
+      border-color: #3b82f6;
+    }
+
+    .search-box { display: flex; gap: 0.5rem; }
+    .search-box input {
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      border: none;
+      width: 220px;
+      font-size: 0.9rem;
+    }
+    .btn {
+      padding: 0.5rem 0.9rem;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 500;
+      font-size: 0.88rem;
+    }
+    .btn-primary { background-color: #3b82f6; color: white; }
+    .btn-primary:hover { background-color: #2563eb; }
+    .btn-success { background-color: #10b981; color: white; padding: 0.35rem 0.65rem; font-size: 0.82rem; }
+    .btn-success:hover { background-color: #059669; }
+    .btn-secondary { background-color: #64748b; color: white; }
+    .btn-warning { background-color: #f59e0b; color: white; padding: 0.35rem 0.65rem; font-size: 0.82rem; }
+    .btn-warning:hover { background-color: #d97706; }
+    .btn-danger { background-color: #ef4444; color: white; padding: 0.35rem 0.65rem; font-size: 0.82rem; }
+    .btn-danger:hover { background-color: #dc2626; }
+
+    .container { max-width: 1200px; margin: 1.5rem auto; padding: 0 1rem; }
+
+    /* Veri Giriş Formu */
+    .card {
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .card h2 { margin-top: 0; font-size: 1.05rem; color: #334155; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.75rem;
+      align-items: end;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 0.3rem; }
+    .form-group label { font-size: 0.82rem; font-weight: 600; color: #475569; }
+    .form-group input, .form-group select {
+      padding: 0.5rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+
+    /* Tablo */
+    .table-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+    .table-wrapper {
+      background: #ffffff;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      overflow-x: auto;
+    }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: 0.85rem 1rem; border-bottom: 1px solid #e5e7eb; font-size: 0.92rem; vertical-align: middle; }
+    th { background-color: #f8fafc; font-weight: 600; color: #334155; }
+    tr:hover { background-color: #f1f5f9; }
+    .empty-msg { text-align: center; padding: 2rem; color: #6b7280; }
+
+    /* Tablo içi kalan girişi */
+    .kalan-edit-box {
+      display: flex;
+      gap: 0.4rem;
+      align-items: center;
+    }
+    .kalan-edit-box input {
+      width: 120px;
+      padding: 0.35rem 0.5rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      font-size: 0.88rem;
+    }
+    .badge-bekliyor {
+      color: #b45309;
+      background-color: #fef3c7;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navigasyon Çubuğu -->
+  <nav>
+    <div class="nav-left">
+      <h1>Yemekhane Takip</h1>
+      <div class="nav-tabs">
+        <button id="tabAylik" class="nav-tab active" onclick="sekmeDegistir('aylik')">1 Aylık Liste</button>
+        <button id="tabGecmis" class="nav-tab" onclick="sekmeDegistir('gecmis')">Geçmiş (Tüm Kayıtlar)</button>
+      </div>
+    </div>
+    <div class="search-box">
+      <input type="text" id="tarihArama" placeholder="Tarih ara (Örn: 2026-12-10)..." oninput="tabloyuGuncelle()" />
+      <button class="btn btn-secondary" onclick="aramayiTemizle()">Temizle</button>
+    </div>
+  </nav>
+
+  <div class="container">
+    <!-- Site İçi Veri Giriş Alanı (Üretimden kalan burada girilmez, listeden girilir) -->
+    <div id="veriGirisKarti" class="card">
+      <h2>Yeni Yemek Kaydı Ekle</h2>
+      <form id="yemekFormu" class="form-grid" onsubmit="kayitEkle(event)">
+        <div class="form-group">
+          <label for="tarih">Tarih</label>
+          <input type="date" id="tarih" required />
+        </div>
+        <div class="form-group">
+          <label for="vardiya">Vardiya</label>
+          <select id="vardiya" required>
+            <option value="Gündüz">Gündüz</option>
+            <option value="Öğlen">Öğlen</option>
+            <option value="Akşam">Akşam</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="yemekler">Yemekler</label>
+          <input type="text" id="yemekler" placeholder="Örn: Mercimek, Tavuk Sote, Pilav" required />
+        </div>
+        <div class="form-group">
+          <label for="birimler">Birimler</label>
+           <select id="birimler" required>
+             <option value="Kaynak">Kaynak</option>
+            <option value="Pres">Pres</option>
+            <option value="Yeniköy">Yeniköy</option>
+            <option value="Yansanayi">Yansanayi</option>
+            <option value="Montaj">Montaj</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="uretim">Üretim</label>
+          <input type="number" id="uretim" placeholder="Örn: 450 Porsiyon" required />
+        </div>
+        <div class="form-group">
+          <button type="submit" class="btn btn-primary">Listeye Ekle</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Tablo Başlığı ve Tablo -->
+    <div class="table-header">
+      <h2 id="baslikMetni" style="margin:0; font-size:1.1rem;">Son 1 Aylık Yemek Listesi</h2>
+      <span id="kayitSayisi" style="font-size:0.9rem; color:#475569;"></span>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Tarih</th>
+            <th>Vardiya</th>
+            <th>Yemekler</th>
+            <th>Birimler</th>
+            <th>Üretim</th>
+            <th>Üretimden Kalan</th>
+            <th>İşlem</th>
+          </tr>
+        </thead>
+        <tbody id="tabloGovdesi"></tbody>
+      </table>
+      <div id="bosMesaj" class="empty-msg" style="display: none;">
+        Gösterilecek kayıt bulunamadı.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEPO_ANAHTARI = "yemekhane_kayitlari_v2";
+    let aktifSekme = "aylik"; // 'aylik' veya 'gecmis'
+
+    document.getElementById("tarih").valueAsDate = new Date();
+
+    function verileriGetir() {
+      const kayitli = localStorage.getItem(DEPO_ANAHTARI);
+      if (kayitli) {
+        return JSON.parse(kayitli);
+      }
+      const bugun = new Date().toISOString().split("T")[0];
+      const ornek = [
+        {
+          id: Date.now(),
+          tarih: bugun,
+          vardiya: "Gündüz",
+          yemekler: "Mercimek Çorbası, Tavuk Sote, Pirinç Pilavı, Ayran",
+          birimler: "Üretim Hattı, İdari Bina",
+          uretim: "450 Porsiyon",
+          kalan: "",
+          aktifListede: true
+        }
+      ];
+      localStorage.setItem(DEPO_ANAHTARI, JSON.stringify(ornek));
+      return ornek;
+    }
+
+    function verileriKaydet(liste) {
+      localStorage.setItem(DEPO_ANAHTARI, JSON.stringify(liste));
+    }
+
+    // Yeni kayıt ekleme (kalan kısmı boş başlar, listeden doldurulur)
+    function kayitEkle(event) {
+      event.preventDefault();
+      const yeniKayit = {
+        id: Date.now(),
+        tarih: document.getElementById("tarih").value,
+        vardiya: document.getElementById("vardiya").value,
+        yemekler: document.getElementById("yemekler").value.trim(),
+        birimler: document.getElementById("birimler").value.trim(),
+        uretim: document.getElementById("uretim").value.trim(),
+        kalan: "",
+        aktifListede: true
+      };
+
+      const liste = verileriGetir();
+      liste.unshift(yeniKayit);
+      verileriKaydet(liste);
+
+      document.getElementById("yemekFormu").reset();
+      document.getElementById("tarih").valueAsDate = new Date();
+      tabloyuGuncelle();
+    }
+
+    // Tablo içinden Üretimden Kalan bilgisini kaydetme
+    function kalanKaydet(id) {
+      const inputEl = document.getElementById(`kalan-input-${id}`);
+      if (!inputEl) return;
+      const yeniDeger = inputEl.value.trim();
+
+      const liste = verileriGetir().map(item => {
+        if (item.id === id) {
+          return { ...item, kalan: yeniDeger };
+        }
+        return item;
+      });
+      verileriKaydet(liste);
+      tabloyuGuncelle();
+    }
+
+    // 1 Aylık listeden kaldır ama Geçmiş sekmesinde tut
+    function listedenKaldir(id) {
+      const liste = verileriGetir().map(item => {
+        if (item.id === id) {
+          return { ...item, aktifListede: false };
+        }
+        return item;
+      });
+      verileriKaydet(liste);
+      tabloyuGuncelle();
+    }
+
+    // Geçmiş sekmesinden tamamen silme
+    function kaliciSil(id) {
+      const liste = verileriGetir().filter(item => item.id !== id);
+      verileriKaydet(liste);
+      tabloyuGuncelle();
+    }
+
+    function sekmeDegistir(sekme) {
+      aktifSekme = sekme;
+      document.getElementById("tabAylik").classList.toggle("active", sekme === "aylik");
+      document.getElementById("tabGecmis").classList.toggle("active", sekme === "gecmis");
+      document.getElementById("veriGirisKarti").style.display = sekme === "aylik" ? "block" : "none";
+      document.getElementById("baslikMetni").textContent =
+        sekme === "aylik" ? "Son 1 Aylık Yemek Listesi" : "Geçmiş (Tüm Kaydedilen Yemekler)";
+      tabloyuGuncelle();
+    }
+
+    function tabloyuGuncelle() {
+      const tumVeriler = verileriGetir();
+      const aranan = document.getElementById("tarihArama").value.trim().toLowerCase();
+
+      const otuzGunOnce = new Date();
+      otuzGunOnce.setDate(otuzGunOnce.getDate() - 30);
+      const sinirTarihStr = otuzGunOnce.toISOString().split("T")[0];
+
+      const filtrelenmis = tumVeriler
+        .filter(item => {
+          // 1 Aylık sekmesindeyse: listeden kaldırılmamış olmalı ve son 30 gün içinde olmalı
+          if (aktifSekme === "aylik") {
+            if (item.aktifListede === false) return false;
+            if (item.tarih < sinirTarihStr) return false;
+          }
+          // Tarih araması
+          if (aranan && !item.tarih.toLowerCase().includes(aranan)) {
+            return false;
+          }
+          return true;
+        })
+        .sort((a, b) => b.tarih.localeCompare(a.tarih));
+
+      const govde = document.getElementById("tabloGovdesi");
+      const bosMesaj = document.getElementById("bosMesaj");
+      govde.innerHTML = "";
+
+      document.getElementById("kayitSayisi").textContent = `Toplam ${filtrelenmis.length} kayıt`;
+
+      if (filtrelenmis.length === 0) {
+        bosMesaj.style.display = "block";
+        return;
+      }
+      bosMesaj.style.display = "none";
+
+      filtrelenmis.forEach(satir => {
+        const tr = document.createElement("tr");
+
+        // 1 Aylık listede üretimden kalan doğrudan düzenlenebilir
+        const kalanAlaniHTML =
+          aktifSekme === "aylik"
+            ? `<div class="kalan-edit-box">
+                 <input type="text" id="kalan-input-${satir.id}" value="${satir.kalan || ""}" placeholder="Örn: 15 Porsiyon" />
+                 <button class="btn btn-success" onclick="kalanKaydet(${satir.id})">Kaydet</button>
+               </div>`
+            : satir.kalan
+              ? `<strong>${satir.kalan}</strong>`
+              : `<span class="badge-bekliyor">Girilmedi</span>`;
+
+        // 1 Aylık listede "Listeden Kaldır", Geçmişte "Kalıcı Sil"
+        const islemButonuHTML =
+          aktifSekme === "aylik"
+            ? `<button class="btn btn-warning" onclick="listedenKaldir(${satir.id})">Listeden Kaldır</button>`
+            : `<button class="btn btn-danger" onclick="kaliciSil(${satir.id})">Kalıcı Sil</button>`;
+
+        tr.innerHTML = `
+          <td><strong>${satir.tarih}</strong></td>
+          <td>${satir.vardiya}</td>
+          <td>${satir.yemekler}</td>
+          <td>${satir.birimler}</td>
+          <td>${satir.uretim}</td>
+          <td>${kalanAlaniHTML}</td>
+          <td>${islemButonuHTML}</td>
+        `;
+        govde.appendChild(tr);
+      });
+    }
+
+    function aramayiTemizle() {
+      document.getElementById("tarihArama").value = "";
+      tabloyuGuncelle();
+    }
+
+    tabloyuGuncelle();
+  </script>
+
+</body>
+</html>
